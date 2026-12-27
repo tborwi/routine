@@ -69,6 +69,13 @@ function hookServer() {
     await page.waitForSelector('main.signin form');
     await shot('01-signin');
     ok(await page.locator('main.signin > p:not(.error)').count() === 0, 'front page: no tagline');
+    const logo = await page.evaluate(() => {
+      const el = document.querySelector('main.signin .wordmark');
+      const st = el && getComputedStyle(el);
+      return el && { text: el.textContent, color: st.color, trim: st.webkitTextStrokeColor, images: document.querySelectorAll('main.signin img').length };
+    });
+    ok(logo && logo.text === 'Routine' && logo.color === 'rgb(19, 41, 75)' && logo.trim === 'rgb(255, 197, 47)' && logo.images === 0,
+      `logo: the word Routine, navy with yellow trim (${JSON.stringify(logo)})`);
     ok(await page.locator('main.signin button[type=submit]').textContent() === 'Sign in', 'front page signs in');
     await page.click('text=Create an account');
     await page.waitForSelector('main.signin h1:text-is("Create account")');
@@ -91,6 +98,7 @@ function hookServer() {
     await page.click('button[type=submit]');
     await page.waitForSelector('#timeline');
     ok(hash() === '' && await page.title() === 'Routine', 'signed up and see the day view');
+    ok(await page.locator('.top .wordmark').textContent() === 'Routine', 'the day view header shows the logo');
     const me = await page.evaluate(() => fetch('/api/me').then((r) => r.json()));
     ok(me.timezone === 'America/Chicago', `time zone follows the phone (${me.timezone})`);
     ok(me.clock === '12', `clock follows the phone (${me.clock})`);

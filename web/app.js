@@ -181,7 +181,7 @@ async function boot() {
   try {
     S.config = await api.get('/api/config');
   } catch (e) {
-    $('#app').replaceChildren(h('main', { class: 'signin' }, h('h1', {}, 'Routine'), h('p', { class: 'error' }, e.message),
+    $('#app').replaceChildren(h('main', { class: 'signin' }, h('h1', { class: 'wordmark' }, 'Routine'), h('p', { class: 'error' }, e.message),
       h('button', { class: 'btn', onclick: () => location.reload() }, 'Try again')));
     return;
   }
@@ -280,12 +280,15 @@ function providerButtons(c) {
   return [h('div', { class: 'providers' }, list), c.local_login ? h('div', { class: 'or' }, 'or') : null];
 }
 
+// The logo (the word Routine) on top; on other pages the page's own title under it.
 function signedOutPage(title, ...children) {
   closeEditor(true);
   if (S.page) { S.page.remove(); S.page = null; }
-  document.title = title === 'Routine' ? 'Routine' : `${title} · Routine`;
-  $('#app').replaceChildren(h('main', { class: 'signin' }, h('img', { src: '/icons/icon.svg', alt: '' }),
-    h('h1', {}, title), ...children));
+  const front = title === 'Routine';
+  document.title = front ? 'Routine' : `${title} · Routine`;
+  $('#app').replaceChildren(h('main', { class: 'signin' },
+    front ? h('h1', { class: 'wordmark' }, 'Routine') : [h('div', { class: 'wordmark' }, 'Routine'), h('h1', {}, title)],
+    ...children));
 }
 
 function renderSignIn(err = '') {
@@ -332,7 +335,7 @@ function renderMain() {
   $('#app').replaceChildren(
     h('header', { class: 'top' },
       h('div', { class: 'bar' },
-        h('h1', {}, 'Routine'),
+        h('h1', { class: 'wordmark' }, 'Routine'),
         h('button', { class: 'icon-btn', 'aria-label': 'Settings', html: ICON.sliders,
           onclick: () => { history.pushState(null, '', '#settings'); S.pushed = true; openSettings(); } })),
       h('nav', { class: 'days', 'aria-label': 'Day of the week' }, WEEK.map((d) => h('button', {
