@@ -108,10 +108,15 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Only these two: the image job also leaves a Docker build record artifact.
       - uses: actions/download-artifact@v8
         with:
+          name: binaries
           path: dist
-          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: wearos
+          path: dist
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
