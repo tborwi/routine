@@ -39,7 +39,7 @@ curl -fsSLO https://raw.githubusercontent.com/tborwi/routine/main/compose.yaml
 docker compose up -d
 ```
 
-Open http://localhost:8080 and create your account. That's a working Routine for one computer.
+Open http://localhost:8080 and tap **Create an account**. That's a working Routine for one computer.
 
 Phones only allow notifications from **HTTPS** sites, so for real use put Routine on a domain name. The compose
 file includes [Caddy](https://caddyserver.com), which gets a certificate for you:

@@ -89,8 +89,7 @@ svg.i { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-widt
   max-width: 400px; margin: 0 auto; gap: 12px;
 }
 .signin img { width: 72px; height: 72px; border-radius: 18px; }
-.signin h1 { margin: 8px 0 0; font-size: 32px; letter-spacing: -.02em; }
-.signin .tag { margin: 0 0 20px; color: var(--muted); }
+.signin h1 { margin: 8px 0 16px; font-size: 32px; letter-spacing: -.02em; }
 .signin form { display: flex; flex-direction: column; gap: 10px; width: 100%; }
 .signin .providers { display: flex; flex-direction: column; gap: 10px; width: 100%; }
 .or { display: flex; align-items: center; gap: 12px; width: 100%; color: var(--muted); font-size: 13px; margin: 6px 0; }
@@ -100,7 +99,7 @@ svg.i { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-widt
   border: 1px solid var(--line-strong); background: var(--surface); outline: none; font-size: 16px;
 }
 .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.linkish { border: 0; background: none; color: var(--accent); padding: 8px; font-weight: 600; }
+.linkish { border: 0; background: none; color: var(--accent); padding: 8px; font-weight: 600; text-decoration: none; }
 .error { color: var(--danger); font-size: 14px; text-align: center; min-height: 1.4em; margin: 0; }
 
 /* ------------------------------------------------------------ day view */

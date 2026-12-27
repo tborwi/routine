@@ -35,8 +35,8 @@ function hookServer() {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + (e.stack || e.message)));
-  // A 401 is expected before sign-in and for a wrong password; anything else is a bug.
-  page.on('console', (m) => { if (m.type() === 'error' && !/status of 401/.test(m.text())) errors.push('console: ' + m.text()); });
+  // A 401 is expected before sign-in and for a wrong password, a 409 for a taken username; anything else is a bug.
+  page.on('console', (m) => { if (m.type() === 'error' && !/status of (401|409)/.test(m.text())) errors.push('console: ' + m.text()); });
   page.on('dialog', async (d) => { console.log('      dialog:', d.type(), JSON.stringify(d.message().slice(0, 60))); await d.accept(d.type() === 'prompt' ? 'delete' : undefined); });
   const cdp = await context.newCDPSession(page);
   const shot = (name) => page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
@@ -62,16 +62,35 @@ function hookServer() {
   const center = async (loc) => { const b = await loc.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, b }; };
 
   try {
-    // ---- sign up
+    // ---- sign up: the front page signs in and links to its own Create account page
+    const heading = () => page.locator('main.signin h1').textContent();
+    const hash = () => new URL(page.url()).hash;
     await page.goto(BASE);
     await page.waitForSelector('main.signin form');
     await shot('01-signin');
-    await page.click('text=New here? Create an account');
+    ok(await page.locator('main.signin > p:not(.error)').count() === 0, 'front page: no tagline');
+    ok(await page.locator('main.signin button[type=submit]').textContent() === 'Sign in', 'front page signs in');
+    await page.click('text=Create an account');
+    await page.waitForSelector('main.signin h1:text-is("Create account")');
+    ok(hash() === '#create-account' && await page.title() === 'Create account · Routine', 'Create account is its own page');
+    await page.goBack();
+    await page.waitForSelector('main.signin h1:text-is("Routine")');
+    ok(hash() === '' && await page.title() === 'Routine', 'Back returns to sign in');
+    await page.goForward();
+    await page.waitForSelector('main.signin h1:text-is("Create account")');
+    await page.click('text=I already have an account');
+    await page.waitForSelector('main.signin h1:text-is("Routine")');
+    ok(hash() === '', '"I already have an account" returns to sign in');
+    await page.goto('about:blank');
+    await page.goto(BASE + '/#create-account');
+    await page.waitForSelector('main.signin h1:text-is("Create account")');
+    ok(true, 'a link to /#create-account opens Create account');
     await page.fill('input[name=username]', 'alex');
     await page.fill('input[name=password]', 'correct horse battery');
+    await shot('01b-create-account');
     await page.click('button[type=submit]');
     await page.waitForSelector('#timeline');
-    ok(true, 'signed up and see the day view');
+    ok(hash() === '' && await page.title() === 'Routine', 'signed up and see the day view');
     const me = await page.evaluate(() => fetch('/api/me').then((r) => r.json()));
     ok(me.timezone === 'America/Chicago', `time zone follows the phone (${me.timezone})`);
     ok(me.clock === '12', `clock follows the phone (${me.clock})`);
@@ -387,7 +406,17 @@ function hookServer() {
     await page.waitForSelector('.page .card');
     await page.click('text=Sign out');
     await page.waitForSelector('main.signin');
-    ok(true, 'sign out shows sign-in');
+    ok(await heading() === 'Routine', 'sign out shows sign-in');
+    await page.click('text=Create an account');
+    await page.waitForSelector('main.signin h1:text-is("Create account")');
+    await page.fill('input[name=username]', 'alex');
+    await page.fill('input[name=password]', 'someone else entirely');
+    await page.click('button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('.error').textContent.length > 0);
+    const taken = await page.locator('.error').textContent();
+    ok(/taken/i.test(taken) && hash() === '#create-account', `a taken username shows an error ("${taken}")`);
+    await page.click('text=I already have an account');
+    await page.waitForSelector('main.signin h1:text-is("Routine")');
     await page.fill('input[name=username]', 'alex');
     await page.fill('input[name=password]', 'wrong password here');
     await page.click('button[type=submit]');
@@ -413,6 +442,17 @@ function hookServer() {
     await page.waitForSelector('main.signin');
     const gone = await page.evaluate(() => fetch('/api/me').then((r) => r.status));
     ok(gone === 401, 'account deleted');
+
+    // ---- sign-up closed: no link on the front page, and /#create-account shows sign-in
+    const closed = await startServer(PORT + 1, { ROUTINE_SIGNUP: 'closed' });
+    try {
+      await page.goto(closed.base + '/#create-account');
+      await page.waitForSelector('main.signin form');
+      ok(await heading() === 'Routine' && hash() === '', 'sign-up closed: /#create-account shows sign-in');
+      ok(await page.locator('text=Create an account').count() === 0, 'sign-up closed: no Create an account link');
+    } finally {
+      closed.stop();
+    }
   } catch (e) {
     failures++;
     console.log('FAIL  exception:', e.message);

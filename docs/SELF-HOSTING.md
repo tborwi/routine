@@ -35,7 +35,7 @@ curl -fsSLO https://raw.githubusercontent.com/tborwi/routine/main/compose.yaml
 docker compose up -d
 ```
 
-Open `http://<server>:8080` and create an account. The first person to sign up has no special powers:
+Open `http://<server>:8080` and tap **Create an account**. The first person to sign up has no special powers:
 every account is separate and private. To stop strangers from signing up, see
 [Accounts and sign-in](#accounts-and-sign-in).
 
@@ -115,11 +115,13 @@ with HTTPS in front of it as above. To build the binary yourself: `go build -o r
 
 ## Accounts and sign-in
 
-By default anyone who can open the page can create an account. For a family or a team:
+By default anyone who can open the page can create an account: the sign-in page links to a Create account page
+(`/#create-account`, a link you can also send). For a family or a team:
 
 - `ROUTINE_ALLOWED_EMAILS=you@example.com,@example.org` only lets those email addresses (or whole domains)
   create accounts, through an identity provider such as Google or your own OpenID Connect server.
-- `ROUTINE_SIGNUP=closed` turns sign-up off. Create accounts yourself with `routine user add <name>`.
+- `ROUTINE_SIGNUP=closed` turns sign-up off and hides the Create account link. Create accounts yourself with
+  `routine user add <name>`.
 - `ROUTINE_LOCAL_LOGIN=false` hides username and password sign-in, leaving only identity providers.
 
 Identity providers are turned on by setting their client ID and secret. `docker compose exec routine /routine providers`

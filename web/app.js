@@ -95,7 +95,7 @@ function toast(msg, action, fn) {
 
 // ------------------------------------------------------------ time
 
-const S = { config: null, me: null, blocks: [], day: 0, delivery: null, sheet: null, page: null, shownDay: -1 };
+const S = { config: null, me: null, blocks: [], day: 0, delivery: null, sheet: null, page: null, shownDay: -1, pendingHash: '' };
 
 const browserTZ = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 function browserClock() {
@@ -188,7 +188,7 @@ async function boot() {
   try {
     S.me = await api.get('/api/me');
   } catch (e) {
-    if (e.status === 401) return renderSignIn(takeAuthError());
+    if (e.status === 401) return signedOutRoute(takeAuthError());
     $('#app').replaceChildren(h('main', { class: 'signin' }, h('p', { class: 'error' }, e.message)));
     return;
   }
@@ -203,6 +203,7 @@ function takeAuthError() {
 }
 
 async function afterSignIn() {
+  document.title = 'Routine';
   await syncLocale();
   S.blocks = (await api.get('/api/blocks')).blocks;
   S.day = zonedNow().day;
@@ -212,13 +213,23 @@ async function afterSignIn() {
   route();
 }
 
-window.addEventListener('hashchange', () => { if (S.me) route(); });
+window.addEventListener('hashchange', () => {
+  if (S.me) route();
+  else if (S.config) signedOutRoute();
+});
 function route() {
   const hash = location.hash;
   if (hash.startsWith('#auth-error=')) toast(takeAuthError());
   else if (hash === '#settings') openSettings();
   else if (hash.startsWith('#pair=')) openSettings({ pair: hash.slice(6) });
+  else if (hash === '#create-account') history.replaceState(null, '', location.pathname);
   else if (S.page) closeSettings(false);
+}
+
+// Signed out, the front page is sign-in and #create-account is its own page.
+function signedOutRoute(err = '') {
+  if (location.hash === '#create-account') renderCreateAccount();
+  else renderSignIn(err);
 }
 
 // Keep the account's time zone and clock style in step with this phone,
@@ -234,32 +245,24 @@ async function syncLocale() {
 
 // ------------------------------------------------------------ sign in
 
-function renderSignIn(err = '') {
-  closeEditor(true);
-  if (S.page) { S.page.remove(); S.page = null; }
-  const c = S.config;
-  let mode = 'login';
-  const errEl = h('p', { class: 'error', role: 'alert' }, err);
+// The username and password form of both pages: path is /api/auth/login or /api/auth/signup.
+function accountForm(path, newPassword, label, errEl) {
   const user = h('input', { class: 'field', name: 'username', autocomplete: 'username', placeholder: 'Username',
-    autocapitalize: 'none', spellcheck: 'false', required: true, 'aria-label': 'Username' });
-  const pass = h('input', { class: 'field', type: 'password', name: 'password', autocomplete: 'current-password',
-    placeholder: 'Password', required: true, 'aria-label': 'Password' });
-  const submit = h('button', { class: 'btn primary wide', type: 'submit' }, 'Sign in');
-  const toggle = c.signup ? h('button', { class: 'linkish', type: 'button', onclick: () => {
-    mode = mode === 'login' ? 'signup' : 'login';
-    submit.textContent = mode === 'login' ? 'Sign in' : 'Create account';
-    toggle.textContent = mode === 'login' ? 'New here? Create an account' : 'Have an account? Sign in';
-    pass.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
-    pass.placeholder = mode === 'login' ? 'Password' : 'Password (8+ characters)';
-    errEl.textContent = '';
-  } }, 'New here? Create an account') : null;
-  const form = h('form', { onsubmit: async (e) => {
+    autocapitalize: 'none', spellcheck: 'false', required: true, maxlength: '40', 'aria-label': 'Username' });
+  const pass = h('input', { class: 'field', type: 'password', name: 'password', required: true,
+    autocomplete: newPassword ? 'new-password' : 'current-password',
+    placeholder: newPassword ? 'Password (8+ characters)' : 'Password', 'aria-label': 'Password' });
+  if (newPassword) { user.minLength = 3; pass.minLength = 8; }
+  const submit = h('button', { class: 'btn primary wide', type: 'submit' }, label);
+  return h('form', { onsubmit: async (e) => {
     e.preventDefault();
     errEl.textContent = '';
     submit.disabled = true;
     try {
-      S.me = await api.post(`/api/auth/${mode}`, { username: user.value.trim(), password: pass.value,
+      S.me = await api.post(path, { username: user.value.trim(), password: pass.value,
         timezone: browserTZ(), clock: browserClock() });
+      // Leaving Create account: back to the front page, with a watch pairing link the person came in with.
+      if (location.hash === '#create-account') history.replaceState(null, '', location.pathname + (S.pendingHash || ''));
       await afterSignIn();
     } catch (ex) {
       errEl.textContent = ex.message;
@@ -267,18 +270,58 @@ function renderSignIn(err = '') {
       submit.disabled = false;
     }
   } }, user, pass, submit);
-  const providers = c.providers.map((p) => h('a', { class: 'btn wide', href: `/auth/${encodeURIComponent(p.id)}` },
+}
+
+// The buttons of the identity providers; the first sign-in with one also creates the account.
+function providerButtons(c) {
+  if (!c.providers.length) return [];
+  const list = c.providers.map((p) => h('a', { class: 'btn wide', href: `/auth/${encodeURIComponent(p.id)}` },
     `Continue with ${p.label}`));
-  $('#app').replaceChildren(h('main', { class: 'signin' },
-    h('img', { src: '/icons/icon.svg', alt: '' }),
-    h('h1', {}, 'Routine'),
-    h('p', { class: 'tag' }, 'Your day, on your wrist.'),
-    providers.length ? h('div', { class: 'providers' }, providers) : null,
-    providers.length && c.local_login ? h('div', { class: 'or' }, 'or') : null,
-    c.local_login ? form : null,
-    toggle,
+  return [h('div', { class: 'providers' }, list), c.local_login ? h('div', { class: 'or' }, 'or') : null];
+}
+
+function signedOutPage(title, ...children) {
+  closeEditor(true);
+  if (S.page) { S.page.remove(); S.page = null; }
+  document.title = title === 'Routine' ? 'Routine' : `${title} · Routine`;
+  $('#app').replaceChildren(h('main', { class: 'signin' }, h('img', { src: '/icons/icon.svg', alt: '' }),
+    h('h1', {}, title), ...children));
+}
+
+function renderSignIn(err = '') {
+  const c = S.config;
+  const errEl = h('p', { class: 'error', role: 'alert' }, err);
+  signedOutPage('Routine',
+    ...providerButtons(c),
+    c.local_login ? accountForm('/api/auth/login', false, 'Sign in', errEl) : null,
     errEl,
-    !providers.length && !c.local_login ? h('p', {}, 'No sign-in method is set up on this server yet.') : null));
+    c.signup ? h('a', { class: 'linkish', href: '#create-account', onclick: (e) => {
+      e.preventDefault();
+      S.pendingHash = location.hash.startsWith('#pair=') ? location.hash : '';
+      history.pushState({ from: 'signin' }, '', '#create-account');
+      renderCreateAccount();
+    } }, 'Create an account') : null,
+    !c.providers.length && !c.local_login ? h('p', {}, 'No sign-in method is set up on this server yet.') : null);
+}
+
+// Create account: its own page (#create-account), linked from the sign-in page when sign-up is open.
+function renderCreateAccount() {
+  const c = S.config;
+  if (!c.signup) { // closed, or only through identity providers: those are on the sign-in page
+    history.replaceState(null, '', location.pathname);
+    renderSignIn();
+    return;
+  }
+  const errEl = h('p', { class: 'error', role: 'alert' });
+  signedOutPage('Create account',
+    ...providerButtons(c),
+    accountForm('/api/auth/signup', true, 'Create account', errEl),
+    errEl,
+    h('a', { class: 'linkish', href: '/', onclick: (e) => {
+      e.preventDefault();
+      if (history.state && history.state.from === 'signin') history.back(); // the hash change shows sign-in
+      else { history.replaceState(null, '', location.pathname); renderSignIn(); }
+    } }, 'I already have an account'));
 }
 
 // ------------------------------------------------------------ day view
