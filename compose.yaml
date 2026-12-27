@@ -1,0 +1,41 @@
+# Routine on Docker Compose.
+#
+#   cp .env.example .env      # then set ROUTINE_BASE_URL (and ROUTINE_DOMAIN for HTTPS)
+#   docker compose up -d                    # Routine on port 8080
+#   docker compose --profile https up -d    # plus Caddy: automatic HTTPS on 80/443
+#
+# Phones only allow notifications on https addresses, so for real use either
+# run the https profile or put Routine behind the reverse proxy you already have.
+services:
+  routine:
+    image: ghcr.io/tborwi/routine:latest
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "${ROUTINE_PORT:-8080}:8080"
+    volumes:
+      - routine-data:/data
+
+  caddy:
+    image: caddy:2
+    profiles: [https]
+    restart: unless-stopped
+    depends_on: [routine]
+    environment:
+      ROUTINE_DOMAIN: ${ROUTINE_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  routine-data:
+  caddy-data:
+  caddy-config:

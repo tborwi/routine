@@ -1,0 +1,20 @@
+# local data and secrets
+/data/
+*.db
+*.db-shm
+*.db-wal
+.env
+# builds
+/routine
+/dist/
+e2e/node_modules/
+e2e/shots/
+watch/wearos/.gradle/
+watch/wearos/build/
+watch/wearos/app/build/
+watch/wearos/local.properties
+*.jks
+*.keystore
+watch/wearos/.cache/
+watch/wearos/routine-wearos.apk
+watch/wearos/keystore.properties

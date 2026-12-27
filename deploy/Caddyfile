@@ -1,0 +1,6 @@
+# Caddy gets and renews a certificate for ROUTINE_DOMAIN by itself.
+# The domain's DNS must point at this server, with ports 80 and 443 open.
+{$ROUTINE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy routine:8080
+}

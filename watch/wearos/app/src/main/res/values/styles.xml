@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Routine" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorAccent">#818CF8</item>
+        <item name="android:textColorPrimary">#FAFAF9</item>
+    </style>
+</resources>

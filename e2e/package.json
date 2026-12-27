@@ -1,0 +1,14 @@
+{
+  "name": "routine-e2e",
+  "private": true,
+  "description": "Browser checks for the Routine web app (headless Chrome via playwright-core)",
+  "license": "MIT",
+  "scripts": {
+    "test": "node run.js",
+    "push": "node push.js",
+    "screenshots": "node screenshots.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

@@ -1,0 +1,11 @@
+.git
+.github
+data
+*.db
+e2e/node_modules
+watch
+assets
+docs
+deploy
+compose.yaml
+.env

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Routine</string>
+    <string name="channel_name">Routine</string>
+    <string name="channel_quiet">Routine (no buzz)</string>
+    <string name="channel_desc">Your routine, on time. Routine buzzes with the strength and length you set.</string>
+</resources>

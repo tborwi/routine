@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Routine mark (web/icons/icon.svg) inside the adaptive icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.16" android:scaleY="0.16" android:translateX="13.04" android:translateY="11.92">
+        <path android:fillColor="#818CF8"
+            android:pathData="M180,112 H332 A30,30 0 0 1 362,142 V214 A30,30 0 0 1 332,244 H180 A30,30 0 0 1 150,214 V142 A30,30 0 0 1 180,112 Z" />
+        <path android:strokeColor="#818CF8" android:strokeWidth="16" android:fillColor="#00000000"
+            android:pathData="M180,276 H268 A22,22 0 0 1 290,298 V314 A22,22 0 0 1 268,336 H180 A22,22 0 0 1 158,314 V298 A22,22 0 0 1 180,276 Z" />
+        <path android:strokeColor="#FB923C" android:strokeWidth="12" android:strokeLineCap="round"
+            android:pathData="M166,392 H362" />
+        <path android:fillColor="#FB923C"
+            android:pathData="M144,392 A22,22 0 1 0 188,392 A22,22 0 1 0 144,392 Z" />
+    </group>
+</vector>

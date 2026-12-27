@@ -1,0 +1,31 @@
+# systemd unit for running the Routine binary without Docker.
+#   sudo useradd --system --home /var/lib/routine routine
+#   sudo install -m 755 routine /usr/local/bin/routine
+#   sudo install -m 644 routine.service /etc/systemd/system/
+#   sudo mkdir -p /etc/routine && sudoedit /etc/routine/routine.env   # ROUTINE_BASE_URL=...
+#   sudo systemctl enable --now routine
+[Unit]
+Description=Routine (smartwatch routine planner)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=routine
+Group=routine
+EnvironmentFile=-/etc/routine/routine.env
+Environment=ROUTINE_DATA_DIR=/var/lib/routine ROUTINE_ADDR=:8080
+StateDirectory=routine
+ExecStart=/usr/local/bin/routine serve
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

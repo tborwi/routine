@@ -1,0 +1,48 @@
+plugins { id 'com.android.application' }
+
+// Version: ROUTINE_VERSION=1.2.3 (CI sets it from the git tag).
+def vName = System.getenv('ROUTINE_VERSION') ?: '0.1.0'
+def nums = (vName =~ /^(\d+)\.(\d+)\.(\d+)/)
+def vCode = nums ? (nums[0][1] as int) * 10000 + (nums[0][2] as int) * 100 + (nums[0][3] as int) : 1
+
+// Release signing: keystore.properties in this folder (never committed), or the
+// ROUTINE_KEYSTORE* variables in CI. Without either, the debug key signs it.
+def ks = new Properties()
+def ksFile = rootProject.file('keystore.properties')
+if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
+def storePath = ks['storeFile'] ?: System.getenv('ROUTINE_KEYSTORE')
+
+android {
+    namespace 'io.github.tborwi.routine.wear'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+
+    defaultConfig {
+        applicationId 'io.github.tborwi.routine.wear'
+        minSdk 30
+        targetSdk 35
+        versionCode vCode
+        versionName vName
+    }
+    signingConfigs {
+        release {
+            if (storePath) {
+                storeFile file(storePath)
+                storePassword ks['storePassword'] ?: System.getenv('ROUTINE_KEYSTORE_PASSWORD')
+                keyAlias ks['keyAlias'] ?: System.getenv('ROUTINE_KEY_ALIAS')
+                keyPassword ks['keyPassword'] ?: System.getenv('ROUTINE_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig storePath ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
